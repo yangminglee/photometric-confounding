@@ -1,0 +1,86 @@
+--- a/datasets/scared_dataset.py
++++ b/datasets/scared_dataset.py
+@@ -33,17 +33,77 @@
+ 
+         return color
+ 
++class SCAREDRAWDataset(SCAREDDataset):
++    def __init__(self, *args, baseline_map=None, **kwargs):
++        super(SCAREDRAWDataset, self).__init__(*args, **kwargs)
++        self.baseline_map = baseline_map
++        if self.baseline_map is not None:
++            self.filenames = [ln for ln in self.filenames
++                              if self._baseline_key(ln) in self.baseline_map]
++            print(f"[adaptive] per-frame baselines active for {len(self.filenames)} samples "
++                  f"(fixed-gap boundary filter skipped)")
++        else:
++            self._filter_filenames()
+ 
+-class SCAREDRAWDataset(SCAREDDataset):
+-    def __init__(self, *args, **kwargs):
+-        super(SCAREDRAWDataset, self).__init__(*args, **kwargs)
++    def _baseline_key(self, line):
++        """Canonical anchor key — MUST match adaptive_baseline.anchor_key: '{folder} {frame} {side}'."""
++        p = line.split()
++        return "{} {} {}".format(p[0], int(p[1]), p[2])
++
++    def _neighbor_index(self, frame_index, i, line):
++        """Per-slot frame index. Fixed `frame_index + i` unless an adaptive baseline is active.
++
++        With a `baseline_map`, the non-target slots use the per-anchor gap(s). The map value is
++        either:
++          * a scalar k*  (ORB proxies — symmetric): negative slots -> frame-k*, positive -> frame+k*;
++          * a [k_minus, k_plus] pair (gt_pose proxy — independent per-side): negative slots ->
++            frame-k_minus, positive slots -> frame+k_plus (asymmetric window).
++        The slot key `i` is unchanged upstream, so only WHICH file is read changes.
++        """
++        if self.baseline_map is None or i == 0:
++            return frame_index + i
++        v = self.baseline_map.get(self._baseline_key(line), abs(i))
++        if isinstance(v, (list, tuple)):
++            k_minus, k_plus = v
++            return frame_index + (k_plus if i > 0 else -k_minus)
++        return frame_index + (v if i > 0 else -v)
++
++    def _filter_filenames(self):
++        """Keep only samples where every required frame (frame_index + i for each
++        i in frame_idxs) exists on disk. Drops boundary samples so wider baselines
++        (e.g. [0, -3, 3]) don't crash at sequence edges. train_files.txt is unchanged.
++        """
++        kept = []
++        dropped = 0
++        for line in self.filenames:
++            parts = line.split()
++            folder = parts[0]
++            frame_index = int(parts[1]) if len(parts) == 3 else 0
++            side = parts[2] if len(parts) == 3 else None
++
++            ok = True
++            for i in self.frame_idxs:
++                if i == "s":
++                    continue
++                if not os.path.exists(self.get_image_path(folder, frame_index + i, side)):
++                    ok = False
++                    break
++
++            if ok:
++                kept.append(line)
++            else:
++                dropped += 1
++
++        print(f"[filter] frame_ids={self.frame_idxs} | kept {len(kept)}/{len(self.filenames)} "
++              f"samples (dropped {dropped} boundary samples)")
++        self.filenames = kept
+ 
+     def get_image_path(self, folder, frame_index, side):
+-        f_str = "frame_data{:06d}{}".format(frame_index-1, self.img_ext)
++        f_str = "{:010d}{}".format(frame_index, self.img_ext)
+         sequence = folder[7]
+-        data_splt = "train" if int(sequence) < 8 else "test"
++        data_splt = "train"
+         image_path = os.path.join(
+-            self.data_path, data_splt, folder, "data", self.side_map[side], f_str)
++            self.data_path, data_splt, folder, "data", self.side_map[side], f_str).strip()
+ 
+         return image_path
+ 

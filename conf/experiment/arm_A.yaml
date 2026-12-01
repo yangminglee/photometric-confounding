@@ -1,0 +1,18 @@
+# @package _global_
+defaults:
+  - override /datamodule: scared
+  - override /model: endodac
+  - override /model/appearance: appearance_flow
+  - override /trainer: default
+batch_size: 16
+height: 256
+width: 320
+trainer:
+  max_epochs: 20
+model:
+  opt:
+    da_version: v1
+    warm_up_step: 10000
+    disparity_smoothness: 1.0e-2
+    learning_rate: 1.0e-4
+    scheduler_step_size: 10

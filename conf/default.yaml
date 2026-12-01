@@ -1,0 +1,21 @@
+defaults:
+  - hydra: default
+  - datamodule: scared
+  - model: endodac
+  - trainer: default
+  - callbacks: default
+  - logger: wandb
+  - _self_
+  - experiment: scared_base
+
+seed: 314
+project_name: "endodac-iat-lightning"
+
+batch_size: 8
+height: 256
+width: 320
+frame_ids: [0, -1, 1]
+
+path:
+  data: ???
+  logs: "./logs"

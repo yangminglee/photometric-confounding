@@ -1,0 +1,11 @@
+_target_: lightning.pytorch.Trainer
+max_epochs: 20
+accelerator: auto
+devices: 1
+fast_dev_run: false
+precision: 32-true
+deterministic: false
+num_sanity_val_steps: 0
+gradient_clip_val: null
+enable_progress_bar: false
+enable_checkpointing: false

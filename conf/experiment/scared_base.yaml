@@ -1,0 +1,20 @@
+# @package _global_
+defaults:
+  - override /datamodule: scared
+  - override /model: endodac
+  - override /trainer: default
+
+seed: 314
+batch_size: 8
+height: 256
+width: 320
+
+trainer:
+  max_epochs: 20
+
+model:
+  opt:
+    freeze_iat: false
+    iat_lr: 1.0e-7
+    learning_rate: 1.0e-4
+    scheduler_step_size: 10

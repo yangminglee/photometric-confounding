@@ -1,0 +1,11 @@
+--- a/models/decoders/__init__.py
++++ b/models/decoders/__init__.py
+@@ -1,6 +1,6 @@
+ from .intrinsics_decoder import IntrinsicsHead
+ from .pose_decoder import PoseDecoder
+ from .pose_cnn import PoseCNN
+-from .appearance_flow_decoder import TransformDecoder
++from .appearance_flow_decoder import TransformDecoder
+ from .optical_flow_decoder import PositionDecoder
+ from .depth_decoder import DepthDecoder
+\ No newline at end of file

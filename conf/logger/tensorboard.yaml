@@ -1,0 +1,4 @@
+_target_: lightning.pytorch.loggers.TensorBoardLogger
+save_dir: ${path.logs}
+name: "endodac_iat"
+default_hp_metric: false

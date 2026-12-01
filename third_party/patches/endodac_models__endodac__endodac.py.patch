@@ -1,0 +1,55 @@
+--- a/models/endodac/endodac.py
++++ b/models/endodac/endodac.py
+@@ -129,11 +129,14 @@
+                  residual_block_indexes=[],
+                  include_cls_token=True,
+                  use_cls_token=False,
+-                 use_bn=False):
++                 use_bn=False,
++                 da_version="v2"):
+         super(endodac, self).__init__()
+ 
+         assert r > 0
++        assert da_version in ("v1", "v2"), "da_version must be 'v1' or 'v2', got {!r}".format(da_version)
+         self.r = r
++        self.da_version = da_version
+         self.backbone_size = backbone_size
+         self.backbone = {
+             "small": backbones.vits.vit_small(residual_block_indexes=residual_block_indexes,
+@@ -185,19 +188,31 @@
+         self.depth_head = DPTHead(self.embedding_dim, self.depth_head_feature, use_bn, out_channels=self.depth_head_out_channel, use_clstoken=use_cls_token)
+         
+         if pretrained_path is not None:
+-            pretrained_path = os.path.join(pretrained_path, "depth_anything_{}.pth".format(self.backbone_arch))
+-            pretrained_dict = torch.load(pretrained_path)
++            if self.da_version == "v2":
++                pretrained_path = os.path.join(pretrained_path, "depth_anything_v2_vitb.pth")
++                pretrained_dict = torch.load(pretrained_path)
++                pretrained_dict = {k.replace('pretrained', 'encoder'): v for k, v in pretrained_dict.items()}
++            else:
++                pretrained_path = os.path.join(pretrained_path, "depth_anything_{}.pth".format(self.backbone_arch))
++                pretrained_dict = torch.load(pretrained_path)
+             model_dict = self.state_dict()
+             self.load_state_dict(pretrained_dict, strict=False)
+-            print("load pretrained weight from {}\n".format(pretrained_path))
++            print("load pretrained weight from {} (DA {})\n".format(pretrained_path, self.da_version))
+ 
+         mark_only_part_as_trainable(self.encoder)
+         mark_only_part_as_trainable(self.depth_head)
+     def forward(self, pixel_values):
+         pixel_values = torch.nn.functional.interpolate(pixel_values, size=self.image_shape, mode="bilinear", align_corners=True)
+         h, w = pixel_values.shape[-2:]
+-        
+-        features = self.encoder.get_intermediate_layers(pixel_values, 4, return_class_token=True)
++        if self.da_version == "v2":
++            indices_to_take = self.intermediate_layers[self.backbone_size]
++            features = self.encoder.get_intermediate_layers(
++                pixel_values,
++                indices_to_take,
++                return_class_token=True
++            )
++        else:
++            features = self.encoder.get_intermediate_layers(pixel_values, 4, return_class_token=True)
+         patch_h, patch_w = h // 14, w // 14
+ 
+         disp = self.depth_head(features, patch_h, patch_w)

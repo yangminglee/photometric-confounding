@@ -1,0 +1,52 @@
+defaults:
+  - appearance: iat
+  - _self_
+
+_target_: src.pipeline.pipeline_training_engine.LitEndoDAC
+
+opt:
+  pretrained_path: ${hydra:runtime.cwd}/pretrained/depth
+  iat_repo_path: null
+  iat_pretrained_path: ${hydra:runtime.cwd}/pretrained/iat/best_Epoch_exposure.pth
+
+  da_version: v2
+  lora_type: dvlora
+  lora_rank: 4
+  warm_up_step: 20000
+  residual_block_indexes: [2, 5, 8, 11]
+  include_cls_token: true
+  learn_intrinsics: true
+
+  num_layers: 18
+  weights_init: pretrained
+  pose_model_input: pairs
+  pose_model_type: separate_resnet
+
+  freeze_iat: false
+  iat_lr: 1.0e-7
+
+  height: ${height}
+  width: ${width}
+  batch_size: ${batch_size}
+  frame_ids: ${frame_ids}
+  scales: [0, 1, 2, 3]
+  use_stereo: false
+
+  learning_rate: 1.0e-4
+  scheduler_step_size: 10
+
+  disparity_smoothness: 1.0e-3
+  position_smoothness: 1.0e-3
+  transform_constraint: 0.01
+  transform_smoothness: 0.01
+  no_ssim: false
+  min_depth: 0.1
+  max_depth: 150.0
+  v1_multiscale: false
+
+  log_frequency: 400
+
+  eval_split: endovis
+  disable_median_scaling: false
+  pred_depth_scale_factor: 1.0
+  post_process: false

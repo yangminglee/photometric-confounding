@@ -1,0 +1,20 @@
+_target_: src.datamodules.scared.ScaredDataModule
+data_path: ${path.data}
+split: endovis
+eval_split: endovis
+height: ${height}
+width: ${width}
+frame_ids: ${frame_ids}
+num_scales: 4
+batch_size: ${batch_size}
+eval_batch_size: 1
+num_workers: 8
+pin_memory: true
+img_ext: ".png"
+
+use_adaptive_baseline: false
+baseline_proxy: gt_pose
+baseline_threshold: 3.0
+baseline_min_k: 1
+baseline_max_k: 30
+baseline_max_samples: null

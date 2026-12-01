@@ -1,0 +1,66 @@
+--- a/options.py
++++ b/options.py
+@@ -34,6 +34,11 @@
+                                  type=str,
+                                  help="pretrained weights path",
+                                  default=os.path.join(file_dir, "pretrained_model"))
++        self.parser.add_argument("--da_version",
++                                 type=str,
++                                 help="Depth-Anything backbone version the checkpoint was trained with",
++                                 choices=["v1", "v2"],
++                                 default="v2")
+         self.parser.add_argument("--lora_type",
+                                  type=str,
+                                  help="which lora type use for the model",
+@@ -99,14 +104,21 @@
+                                  type=float,
+                                  help="registration smoothness weight",
+                                  default=1e-3)
+-        self.parser.add_argument("--transform_constraint",
+-                                 type=float,
+-                                 help="transform constraint weight",
+-                                 default=0.01)
+-        self.parser.add_argument("--transform_smoothness",
+-                                 type=float,
+-                                 help="transform smoothness weight",
+-                                 default=0.01)
++        self.parser.add_argument("--iat_pretrained_path",
++                                 type=str,
++                                 help="path to IAT pretrained weights (.pth)",
++                                 default=os.path.join(
++                                     file_dir, "..",
++                                     "Illumination-Adaptive-Transformer",
++                                     "IAT_enhance", "best_Epoch_lol_v1.pth"))
++        self.parser.add_argument("--freeze_iat",
++                                 type=str2bool,
++                                 help="freeze IAT weights (recommended; set False to fine-tune)",
++                                 default=True)
++        self.parser.add_argument("--iat_lr",
++                                 type=float,
++                                 help="learning rate for IAT when not frozen (recommended: 1e-6)",
++                                 default=1e-6)
+         self.parser.add_argument("--scales",
+                                  nargs="+",
+                                  type=int,
+@@ -134,6 +146,10 @@
+                                  type=int,
+                                  help="batch size",
+                                  default=8)
++        self.parser.add_argument("--accum_steps",
++                                 type=int,
++                                 help="gradient accumulation steps — effective batch = batch_size * accum_steps (1 = disabled)",
++                                 default=1)
+         self.parser.add_argument("--learning_rate",
+                                  type=float,
+                                  help="learning rate",
+@@ -187,6 +203,10 @@
+                                  type=int,
+                                  help="number of dataloader workers",
+                                  default=8)
++        self.parser.add_argument("--world_size",
++                                 type=int,
++                                 help="number of GPUs for DDP training (1 = single GPU)",
++                                 default=1)
+ 
+         # LOADING options
+         self.parser.add_argument("--load_weights_folder",

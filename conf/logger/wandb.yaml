@@ -1,0 +1,4 @@
+_target_: lightning.pytorch.loggers.WandbLogger
+project: ${project_name}
+save_dir: ${path.logs}
+log_model: false
